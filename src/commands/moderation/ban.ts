@@ -30,6 +30,10 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       return interaction.editReply("COMMAND FAILED: REASON OR TARGET NOT PROVIDED");
     }
 
+    if (target.username == "baarbi3") {
+      return interaction.editReply("COMMAND FAILED: You can't ban the Giga");
+    }
+
     await target.send(`You were banned from ${interaction.guild.name} for the reason: ${reason}`);
     await interaction.guild?.members.ban(target, {reason: reason});
 

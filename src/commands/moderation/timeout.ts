@@ -64,6 +64,10 @@ export async function execute(interaction: ChatInputCommandInteraction) {
 
     // DM the user before applying the timeout
     try {
+      if (target?.username == "baarbi3") {
+        return interaction.editReply("COMMAND FAILED: You can't timeout the Giga");
+      }
+
       await target.send(
         `You've been timed out at ${interaction.guild.name} for the reason: ${
           reason ?? "NO REASON PROVIDED"

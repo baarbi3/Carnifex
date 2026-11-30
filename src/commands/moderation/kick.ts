@@ -25,6 +25,11 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   const reason = interaction.options.getString('reason');
   
   try {
+    if (!target ) return;
+    if (target.username == "baarbi3") {
+      return interaction.editReply("COMMAND FAILED: You can't kick the Giga");
+    }
+
     if (!target || !reason){ 
       return interaction.editReply("COMMAND FAILED: REASON OR TARGET NOT PROVIDED"); // Only adding this due to typescript crying, I don't think Discord will let such happen
     }
