@@ -11,7 +11,7 @@ export async function checkBlacklist(client: Client) {
     if (message.author.bot) return;
     if (checkBypassRole(client, message)) return;
 
-    blacklistedWords.map((word) => {if (message.content.includes(word)) {
+    blacklistedWords.map((word) => {if (message.content.toLocaleLowerCase().includes(word)) {
       message.delete();
     }});
   })
