@@ -3,7 +3,7 @@ import { general_chat } from "../../config";
 import { checkBypassRole } from "../utils/checkBypassRole";
 import { sleep } from "../utils/sleep";
 
-const blacklistedWords = ["foid", "moid", "f0id", "m0id"];
+const blacklistedWords = ["foid", "moid", "f0id", "m0id", "nigger", "negro", "faggot", "tranny", "troon" ];
 
 export async function checkBlacklist(client: Client) {
   client.on("messageCreate", async (message) => {
