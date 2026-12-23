@@ -4,6 +4,11 @@ import {
   PermissionFlagsBits,
   SlashCommandBuilder,
   EmbedBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ActionRowBuilder,
+  ComponentType,
+  GuildMember,
 } from 'discord.js';
 
 export const data = new SlashCommandBuilder()
@@ -33,7 +38,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
 
   const cutoff = Date.now() - (14 * 24 * 60 * 60 * 1000);
 
-  const unverifiedMembers = [];
+  const unverifiedMembers: GuildMember[] = [];
 
   let after: string | undefined;
   let scanned = 0;
@@ -51,23 +56,16 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         const hasVerifiedRole = verifiedRoleIds.some(roleId =>
           member.roles.cache.has(roleId)
         );
-      
+
         const joinedLongEnoughAgo =
           member.joinedTimestamp !== null &&
           member.joinedTimestamp < cutoff;
-      
+
         const notBot = !member.user.bot;
-      
-        const stillInServer = member.guild.id === guild.id;
-      
-        return (
-          !hasVerifiedRole &&
-          joinedLongEnoughAgo &&
-          notBot &&
-          stillInServer
-        );
+
+        return !hasVerifiedRole && joinedLongEnoughAgo && notBot;
       });
-      
+
       unverifiedMembers.push(...eligible.values());
 
       scanned += batch.size;
@@ -94,8 +92,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     );
 
     const embeds: EmbedBuilder[] = [];
-
-    // Discord embed descriptions have a 4096-character limit.
     let currentDescription = '';
 
     for (const entry of memberList) {
@@ -126,9 +122,106 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       text: `${unverifiedMembers.length} eligible | ${scanned} members scanned`,
     });
 
-    await interaction.editReply({
-      content: "Scan complete. These members are eligible for removal:",
+    const confirmKick = new ButtonBuilder()
+      .setCustomId(`confirm_purge_${interaction.id}`)
+      .setLabel('Kick')
+      .setStyle(ButtonStyle.Danger);
+
+    const row = new ActionRowBuilder<ButtonBuilder>()
+      .addComponents(confirmKick);
+
+    const message = await interaction.editReply({
+      content: "Scan complete. Review the members before proceeding:",
       embeds: embeds.slice(0, 10),
+      components: [row],
+    });
+
+    const collector = message.createMessageComponentCollector({
+      componentType: ComponentType.Button,
+      time: 60_000,
+    });
+
+    collector.on('collect', async buttonInteraction => {
+      if (buttonInteraction.user.id !== interaction.user.id) {
+        return buttonInteraction.reply({
+          content: "Only the administrator who initiated this purge can confirm it.",
+          ephemeral: true,
+        });
+      }
+
+      if (buttonInteraction.customId !== `confirm_purge_${interaction.id}`) {
+        return;
+      }
+
+      collector.stop('confirmed');
+
+      await buttonInteraction.update({
+        content: "Purge confirmed. Starting removal...",
+        embeds: [],
+        components: [],
+      });
+
+      let kicked = 0;
+      let skipped = 0;
+      let failed = 0;
+
+      for (const member of unverifiedMembers) {
+        try {
+          // Verify the member still exists.
+          const currentMember = await guild.members.fetch(member.id)
+            .catch(() => null);
+
+          if (!currentMember) {
+            skipped++;
+            continue;
+          }
+
+          member.dmChannel?.send("You were kicked from Agora discord for being 14 days old and not creating a ticket.")
+
+          // Recheck eligibility in case their roles changed.
+          const hasVerifiedRole = verifiedRoleIds.some(roleId =>
+            currentMember.roles.cache.has(roleId)
+          );
+
+          if (
+            hasVerifiedRole ||
+            currentMember.user.bot ||
+            currentMember.joinedTimestamp === null ||
+            currentMember.joinedTimestamp >= cutoff
+          ) {
+            skipped++;
+            continue;
+          }
+
+          await currentMember.kick('Inactive verification purge');
+          kicked++;
+
+        } catch (error) {
+          console.error(`Failed to kick ${member.id}:`, error);
+          failed++;
+        }
+      }
+
+      await buttonInteraction.editReply({
+        content:
+          `**Purge completed.**\n\n` +
+          `Kicked: ${kicked}\n` +
+          `Skipped: ${skipped}\n` +
+          `Failed: ${failed}`,
+      });
+    });
+
+    collector.on('end', async (_, reason) => {
+      if (reason === 'confirmed') return;
+
+      confirmKick.setDisabled(true);
+
+      await interaction.editReply({
+        components: [
+          new ActionRowBuilder<ButtonBuilder>()
+            .addComponents(confirmKick)
+        ],
+      }).catch(() => {});
     });
 
   } catch (error) {
@@ -137,6 +230,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     await interaction.editReply({
       content: "An error occurred while scanning members. Check the console.",
       embeds: [],
+      components: [],
     });
   }
 }
