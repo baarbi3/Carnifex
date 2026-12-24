@@ -7,8 +7,7 @@ export function checkBypassRole(
   if (!message.guildId) return false;
 
   const bypassRoles = [
-    "1415018804823724194",
-    "1347191552081924147",
+    "1564138868540710989",
   ];
 
   const guild = client.guilds.cache.get(message.guildId);

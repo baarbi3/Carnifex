@@ -9,7 +9,6 @@ export async function checkBlacklist(client: Client) {
   client.on("messageCreate", async (message) => {
     if (message.channel.id !== general_chat) return;
     if (message.author.bot) return;
-    if (checkBypassRole(client, message)) return;
 
     blacklistedWords.map((word) => {if (message.content.toLocaleLowerCase().includes(word)) {
       message.delete();
