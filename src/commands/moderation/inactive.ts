@@ -33,7 +33,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   const verifiedRoleIds = [
     "1564138868553424996",
     "1564138868540710985",
-    "1564138868540710983"
+    "1564138868540710983",
+    "1573253486445986063"
   ];
 
   const cutoff = Date.now() - (14 * 24 * 60 * 60 * 1000);
