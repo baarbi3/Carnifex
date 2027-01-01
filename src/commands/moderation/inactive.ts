@@ -14,7 +14,7 @@ import {
 export const data = new SlashCommandBuilder()
   .setName("inactive-purge")
   .setDescription("Find unverified members who have been in the server for over 14 days")
-  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+  .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers);
 
 export async function execute(interaction: ChatInputCommandInteraction) {
   if (!interaction.inGuild() || !interaction.guild) {
